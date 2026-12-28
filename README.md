@@ -1,6 +1,6 @@
 # Köstebek Yuvası
 
-> Bu repoda ikinci bir prototip daha var: [Ördek Yolu](ordek-yolu/), ördekleri su yoluyla havuzlarına ulaştırdığın sakin bir bulmaca.
+> Kardeş oyun: [Ördek Yolu](https://github.com/menteses/ordek-yolu), sakin bir su yolu bulmacası.
 
 Toprağı kazıp yavru köstebekleri kurtardığın, gelincik ve yılandan kaçtığın tarayıcı oyunu. 80'lerin DOS kazı oyunlarından esinlenen bir prototip.
 
