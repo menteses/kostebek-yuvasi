@@ -9,7 +9,7 @@ function game(reduced=false){
  const context={window:{},document,navigator:{},localStorage:{getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v},Image:class{constructor(){this.naturalWidth=2048;this.naturalHeight=256;images.push(this)}},Path2D:class{moveTo(){} lineTo(){} closePath(){} ellipse(){} quadraticCurveTo(){}},matchMedia:()=>({matches:reduced}),requestAnimationFrame(){},setInterval(){},devicePixelRatio:1,innerHeight:844,ResizeObserver:class{observe(){}},addEventListener:(k,f)=>handlers[k]=f};
  vm.createContext(context);
  vm.runInContext(source.replace('/*T*/',"window.api={LV,load,show,moveMole,step,flow,update,draw,frame,steer,molePose,openDlg,closeDlg,state:()=>({lv,state,dir,pointerId,mole,kids,rocks,foes,wet,G,digs,worms,stars,lives,pick,pow,paused})};"),context);
- images.forEach(im=>im.onload?.());
+ images.forEach(im=>{if(im.src?.includes("mole-vertical"))im.naturalWidth=512;im.onload?.()});
  const api=context.window.api,state=()=>JSON.parse(JSON.stringify(api.state()));
  function pointer(type,id,x,y){node('play').events[type]({pointerId:id,pointerType:'touch',button:0,clientX:x,clientY:y,target:{closest:()=>null},preventDefault(){}})}
  function key(type,code){handlers[type]({code,preventDefault(){}})}
@@ -38,8 +38,29 @@ test('keyboard, digging, worm collection, baby rescue and first-level completion
  go(7,3);go(7,8);go(3,8);go(3,5);go(4,5);go(4,1);go(5,1);g.key('keydown','ArrowUp');g.api.moveMole(1);g.key('keyup','ArrowUp');assert.equal(g.state().state,'home');g.api.update(2);assert.equal(g.state().state,'done');assert(g.state().stars[0]&1)
 });
 test('water remains conserved on all boards',()=>{const g=game();for(let i=0;i<12;i++){g.api.show('play',i);const count=()=>Object.values(g.state().wet).reduce((a,b)=>a+b,0);const n=count();for(let j=0;j<12;j++)g.api.flow();assert.equal(count(),n)}});
-test('front, moving, digging and baby pose selection uses the atlas',()=>{
- const g=game();g.api.show('play',0);assert.equal(g.api.molePose(null,false,false),0);assert.equal(g.api.molePose('baby',false,false),3);g.key('keydown','ArrowRight');assert.equal(g.api.molePose(null,false,false),1);g.api.moveMole(1);assert.equal(g.api.molePose(null,true,false),2);g.key('keyup','ArrowRight');g.api.moveMole(1);assert.equal(g.api.molePose(null,false,false),0);
- g.perf.sprites.length=0;g.api.draw();assert(g.perf.sprites.some(([src,x])=>src.includes('mole-sprites')&&x===0));const b=fs.readFileSync(path.join(__dirname,'../assets/mole-sprites.webp'));assert.equal(b.toString('ascii',8,16),'WEBPVP8X');assert(b[20]&0x10);assert.equal(b.readUIntLE(24,3)+1,2048);assert.equal(b.readUIntLE(27,3)+1,256)
+test('front pose is only used before starting; horizontal direction survives a stop',()=>{
+ const g=game();g.api.show('play',0);assert.equal(g.api.molePose(null,false,false),0);assert.equal(g.api.molePose('baby',false,false),3);
+ g.perf.sprites.length=0;g.api.draw();assert(g.perf.sprites.some(([src,x])=>src.includes('mole-sprites')&&x===0));
+ g.key('keydown','ArrowRight');assert.equal(g.api.molePose(null,false,false),1);g.api.moveMole(1);assert.equal(g.api.molePose(null,true,false),2);g.key('keyup','ArrowRight');g.api.moveMole(1);assert.equal(g.api.molePose(null,false,false),1);
+ g.perf.sprites.length=0;g.api.draw();assert(!g.perf.sprites.some(([src,x])=>src.includes('mole-sprites')&&x===0));
+ const b=fs.readFileSync(path.join(__dirname,'../assets/mole-sprites.webp'));assert.equal(b.toString('ascii',8,16),'WEBPVP8X');assert(b[20]&0x10);assert.equal(b.readUIntLE(24,3)+1,2048);assert.equal(b.readUIntLE(27,3)+1,256)
+});
+test('all four headings persist across movement, release, neutral touch and cancellation',()=>{
+ for(const reduced of [false,true]){
+  const g=game(reduced);g.api.show('play',0);
+  for(const [key,heading,pose] of [['ArrowRight',0,1],['ArrowDown',2,8],['ArrowUp',3,9],['ArrowLeft',1,1]]){
+   g.key('keydown',key);assert.equal(g.state().mole.heading,heading);g.api.moveMole(1);g.key('keyup',key);g.api.moveMole(1);
+   assert.equal(g.state().mole.heading,heading);assert.equal(g.api.molePose(null,false,false),pose);
+   g.pointer('pointerdown',1,100,100);g.pointer('pointercancel',1,100,100);assert.equal(g.api.molePose(null,false,false),pose);
+   if(pose>=8){g.perf.sprites.length=0;g.api.draw();assert(g.perf.sprites.some(([src,x])=>src.includes('mole-vertical')&&x===(pose-8)*256))}
+  }
+ }
+ const b=fs.readFileSync(path.join(__dirname,'../assets/mole-vertical.webp'));assert.equal(b.toString('ascii',8,16),'WEBPVP8X');assert(b[20]&0x10);assert.equal(b.readUIntLE(24,3)+1,512);assert.equal(b.readUIntLE(27,3)+1,256)
+});
+test('a queued direction cannot turn the mole before its current tile movement finishes',()=>{
+ const g=game();g.api.show('play',0);g.key('keydown','ArrowDown');g.api.moveMole(0);assert.equal(g.state().mole.heading,2);
+ g.key('keydown','ArrowRight');assert.equal(g.state().mole.heading,2);g.api.moveMole(.05);assert.equal(g.state().mole.heading,2);
+ g.api.moveMole(1);assert.equal(g.state().mole.heading,0);g.key('keyup','ArrowDown');g.key('keyup','ArrowRight');
+ assert.equal(g.state().mole.heading,0)
 });
 test('paused frame does not advance simulation or continually redraw',()=>{const g=game();g.api.show('play',0);g.api.frame(100);g.api.openDlg(true);const p=g.perf.draws,b=g.state();g.api.frame(120);g.api.frame(140);assert.deepEqual(g.state(),b);assert.equal(g.perf.draws,p)});

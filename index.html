@@ -319,7 +319,7 @@ function theme(){const t=TH[tn];for(const k of['a','b','gr','s1','s2','s3','ik']
  $('sky').innerHTML=(tn===2?Array.from({length:22},(_,i)=>`<circle cx="${i*67%400}" cy="${i*29%60}" r="${.8+i%3*.4}" fill="#fff"/>`).join(''):`<g fill="#fff" opacity=".55"><ellipse cx="70" cy="28" rx="30" ry="8"/><ellipse cx="86" cy="22" rx="16" ry="9"/><ellipse cx="250" cy="16" rx="26" ry="7"/></g>`)+`<circle cx="318" cy="44" r="21" fill="${t.sun}"/>`+(tn===2?`<circle cx="326" cy="39" r="17" fill="#4a4189"/>`:'')+`<path d="M0 74Q60 34 130 68T270 60T400 66V100H0Z" fill="${t.h1}"/><path d="M0 92Q90 58 180 86T400 80V100H0Z" fill="${t.h2}"/>`+tree(38,92,.9)+tree(372,92,1)+tree(112,94,.6)+`<path d="M250 96v-15M268 96v-15M286 96v-15M304 96v-15M244 86h66M244 92h66" stroke="#f4dcb0" stroke-width="3" stroke-linecap="round"/>`}
 function load(i){resetInput();lv=i;tn=LV[i].th;lives=3;digs=worms=pow=pick=0;paused=false;const rows=LV[i].m.split('\n');wormN=rows.join('').split('c').length-1;G=[];wet=new Uint8Array(W*H);foes=[];rocks=[];kids=[];parts=[];pops=[];shake=0;home=0;
  rows.forEach((r,y)=>[...r].forEach((c,x)=>{let t=c;if('MESw'.includes(c))t=' ';if(c==='O'){t='o';rocks.push({x,y,t:0,fall:false,f:0,s:0,dug:false})}if(c==='w')wet[y*W+x]=1;if(c==='b')kids.push({x,y,got:false});
- if(c==='M')mole={x,y,fx:x,fy:y,t:1,sx:x,sy:y,face:1,dig:0};if(c==='E'||c==='S')foes.push({k:c,x,y,fx:x,fy:y,t:1,sx:x,sy:y,dead:0,face:1,px:-1,py:-1});G.push(t)}));
+ if(c==='M')mole={x,y,fx:x,fy:y,t:1,sx:x,sy:y,face:1,heading:0,dig:0};if(c==='E'||c==='S')foes.push({k:c,x,y,fx:x,fy:y,t:1,sx:x,sy:y,dead:0,face:1,px:-1,py:-1});G.push(t)}));
  trail=[{x:mole.x,y:mole.y}];state='wait';dir=null;paintDirty=true;$('card').hidden=true;say(LV[i].tip);hud();theme();if(S)ground()}
 function card(t,p,b,f,got){const L=LV[lv];$('stars').innerHTML=got?icons(STAR,[1,2,4].filter(v=>got&v).length,3):'';
  $('why').innerHTML=got?[[1,'Bölümü bitirdin'],[2,`Bütün solucanlar: ${worms}/${wormN}`],[4,`Hepsi en fazla ${L.par} kazıyla: ${digs}`]].map(([v,x])=>`<li>${STAR.replace('CL',got&v?'':'no')}<span>${x}</span></li>`).join(''):'';$('why').hidden=!got;
@@ -333,8 +333,10 @@ function hit(){if(state!=='play')return;lives--;buzz(120);tone(400,90,.5,'sawtoo
 function respawn(){pow=0;Object.assign(mole,{x:mole.sx,y:mole.sy,fx:mole.sx,fy:mole.sy,t:1});trail=[{x:mole.x,y:mole.y}];wake();foes.forEach(f=>{if(!f.dead)f.wait=2.5});state='play'}
 function kill(f,why){if(f.dead)return;if(why==='biber')chain++;f.dead=12;say2(f.x,f.y,why==='biber'&&chain>1?chain+' oldu!':'Harika!');buzz(40);puff(f.x,f.y,why==='su'?'#7fd8f5':'#e8c9a0',12);tone(700,200,.25,'square',.05);say(why==='biber'?'Yakaladın! Birazdan yuvasından geri gelir.':why==='su'?'Su onu sürükledi!':'Kaya tam üstüne düştü!')}
 
+// Keep the last accepted movement direction even when input is released.
+function faceMole(d){if(!d)return;mole.heading=d[0]>0?0:d[0]<0?1:d[1]>0?2:3;if(d[0])mole.face=d[0]}
 function moveMole(dt){const m=mole;if(m.t<1){const sp=m.dig?4:wet[m.y*W+m.x]?3.6:5.6;const q=pow>0?1.3:1;m.t=Math.min(1,m.t+dt*sp*q);if(m.t<1)return}
- if(!dir)return;const nx=m.x+dir[0],ny=m.y+dir[1],c=at(nx,ny);if(dir[0])m.face=dir[0];
+ if(!dir)return;const nx=m.x+dir[0],ny=m.y+dir[1],c=at(nx,ny);faceMole(dir);
  if(c==='H'){if(kids.every(k=>k.got)){step(nx,ny,0);state='home';home=0;say('Herkes yuvada!');[523,659,784,1047].forEach((f,i)=>tone(f,f,.25,'triangle',.1,i*.13))}else say(`Yuvaya dönmeden önce ${kids.filter(k=>!k.got).length} yavruyu daha bul.`);return}
  if(c==='o'){push(nx,ny,dt);return}m.push=0;
  if(c==='#'&&pick>0&&nx>=0&&nx<W&&ny<H){smash(nx,ny,dt);return}m.hew=0;
@@ -395,7 +397,7 @@ function update(dt){time+=dt;parts=parts.filter(p=>(p.l-=dt)>0);pops=pops.filter
 // ---- kontrol: basılı tut ve sürükle, ya da ok tuşları ----
 let o=null,pointerId=null;const pl=$('play');
 const joy=(dx,dy)=>{const j=$('joy'),l=Math.max(1,Math.hypot(dx,dy)/28);j.hidden=false;j.style.left=o[0]+'px';j.style.top=o[1]+'px';j.firstChild.style.transform='translate('+dx/l+'px,'+dy/l+'px)'};
-const steer=d=>{if(scr!=='play'||paused||state==='done'||state==='over'||state==='home')return;dir=d;if(d&&state==='wait'){state='play';foes.forEach(f=>f.wait=1.5)}};
+const steer=d=>{if(scr!=='play'||paused||state==='done'||state==='over'||state==='home')return;dir=d;if(d&&mole.t>=1)faceMole(d);if(d&&state==='wait'){state='play';foes.forEach(f=>f.wait=1.5)}};
 const KEY={ArrowRight:0,ArrowLeft:1,ArrowDown:2,ArrowUp:3,KeyD:0,KeyA:1,KeyS:2,KeyW:3};let held=[];
 function resetInput(){const id=pointerId;pointerId=null;o=null;held=[];dir=null;$('joy').hidden=true;if(id!==null)try{if(pl.hasPointerCapture(id))pl.releasePointerCapture(id)}catch(e){}}
 pl.addEventListener('pointerdown',e=>{if(scr!=='play'||paused||pointerId!==null||state==='done'||state==='over'||state==='home'||e.button!==0&&e.pointerType==='mouse'||e.target.closest('button,#card'))return;
@@ -490,15 +492,27 @@ function burrowArt(){toon(.045,[P('M-.88 .6C-.86 .1 -.5 -.5 0 -.52C.5 -.5 .86 .1
 const fr=(n,sp,o=0)=>Math.floor(time*sp+o)%n;
 const spriteAtlas=typeof Image!=='undefined'?new Image():null;let atlasOK=false;
 if(spriteAtlas){spriteAtlas.onload=()=>{atlasOK=spriteAtlas.naturalWidth===2048&&spriteAtlas.naturalHeight===256;paintDirty=true};spriteAtlas.src='assets/mole-sprites.webp?v=1'}
+const verticalAtlas=typeof Image!=='undefined'?new Image():null;let verticalOK=false;
+if(verticalAtlas){verticalAtlas.onload=()=>{verticalOK=verticalAtlas.naturalWidth===512&&verticalAtlas.naturalHeight===256;paintDirty=true};verticalAtlas.src='assets/mole-vertical.webp?v=1'}
 function picture(i,x,y,face=1,scale=1,rot=0){
- if(!atlasOK)return false;
- const d=cell*scale;g.save();g.translate((x+.5)*cell,(y+.5)*cell);if(rot)g.rotate(rot);g.scale(face,1);g.drawImage(spriteAtlas,i*256,0,256,256,-d*.5,-d*.5,d,d);g.restore();return true
+ const vertical=i>=8;if(vertical?!verticalOK:!atlasOK)return false;
+ const atlas=vertical?verticalAtlas:spriteAtlas,frame=vertical?i-8:i,d=cell*scale;g.save();g.translate((x+.5)*cell,(y+.5)*cell);if(rot)g.rotate(rot);g.scale(face,1);g.drawImage(atlas,frame*256,0,256,256,-d*.5,-d*.5,d,d);g.restore();return true
 }
-function molePose(kid,mv,hw){return kid?3:(!mv&&!hw&&!dir?0:((mv&&mole.dig)||hw?2:1))}
+function molePose(kid,mv,hw){
+ if(kid)return 3;
+ if(state==='wait')return 0;
+ if(mole.heading===2)return 8;
+ if(mole.heading===3)return 9;
+ return (mv&&mole.dig)||hw?2:1
+}
+const headingAngle=()=>[0,Math.PI,Math.PI/2,-Math.PI/2][mole.heading]??0;
 
-function drawMole(p,s,face,kid,mv){const hw=!kid&&!!dir&&mole.hew>0,f=mv||hw?fr(4,hw?16:11,kid?s*3:0):0,d=(mv||hw)&&!kid&&mole.dig?1:0,h=!kid&&pow>0&&(pow>2||fr(2,8))?1:0,pk=!kid&&pick>0?1:0,sh=(time+(kid?KC.indexOf(kid)*.7:0))%3.1<.12?1:0;const y=p[1]-(mv&&!calm?Math.abs(Math.sin(time*17+(kid?1.5:0)))*.045:Math.sin(time*2.4)*.008);oval((p[0]+.5)*cell,(p[1]+.5+.42*s)*cell,cell*.36*s,cell*.06*s,'#0006');const pose=molePose(kid,mv,hw);if(picture(pose,p[0],y,pose===0?1:face,s*1.19)){
+function drawMole(p,s,face,kid,mv){const hw=!kid&&!!dir&&mole.hew>0,f=mv||hw?fr(4,hw?16:11,kid?s*3:0):0,d=(mv||hw)&&!kid&&mole.dig?1:0,h=!kid&&pow>0&&(pow>2||fr(2,8))?1:0,pk=!kid&&pick>0?1:0,sh=(time+(kid?KC.indexOf(kid)*.7:0))%3.1<.12?1:0;const y=p[1]-(mv&&!calm?Math.abs(Math.sin(time*17+(kid?1.5:0)))*.045:Math.sin(time*2.4)*.008);oval((p[0]+.5)*cell,(p[1]+.5+.42*s)*cell,cell*.36*s,cell*.06*s,'#0006');const pose=molePose(kid,mv,hw),vertical=pose>=8,rot=vertical?headingAngle():0;
+ let drawn=picture(pose,p[0],y,pose===0||vertical?1:face,s*1.19);
+ if(!drawn&&vertical)drawn=picture(d?2:1,p[0],y,1,s*1.19,rot);
+ if(drawn){
  if(pk)stamp('held-pick',pickShape,p[0]-face*.26,y+.01,face,.48,-face*.5);
- }else stamp(`m${kid||''}${f}${d}${sh}${h}${pk}`,()=>moleArt(kid,f,d,sh,h,pk),p[0],y,face,s)}
+ }else stamp(`m${kid||''}${f}${d}${sh}${h}${pk}`,()=>moleArt(kid,f,d,sh,h,pk),p[0],y,vertical?1:face,s,rot)}
 // renk değişmez, yalnız gözleri korkuyla büyür
 const scared=()=>pow>0?1:0;
 function pepArt(){flat(E(0,0,.5,.5),'#ff7a3c38');toon(.045,[P('M-.2 -.2C-.02 -.34 .24 -.26 .26 -.06C.28 .16 .06 .36 -.28 .38C-.1 .26 -.2 .0 -.2 -.2Z',-.3,.38),'#f03a22']);flat(P('M-.1 -.14C-.02 -.2 .04 -.18 .04 -.12C.02 -.02 -.02 .06 -.05 .1C-.08 .02 -.12 -.06 -.1 -.14Z'),'#ffffff88');toon(.035,[P('M-.22 -.17Q-.12 -.36 .08 -.3Q.24 -.28 .22 -.14Q.12 -.22 .02 -.15Q-.1 -.22 -.22 -.17Z',-.34,-.14),'#5fa83a']);ink('M.02 -.29Q.02 -.42 .14 -.44',.075);ink('M.02 -.29Q.02 -.42 .14 -.44',.035,'#7fce4d')}
@@ -567,7 +581,7 @@ function draw(){const c=cell,T=TH[tn];g.setTransform(cv.width/S,0,0,cv.width/S,0
 if(pow>0&&state==='play'){const p=pt(mole),x=(p[0]+.5)*c,y=(p[1]+.5)*c;g.lineCap='round';g.strokeStyle='#2b1320aa';g.lineWidth=c*.17;g.beginPath();g.arc(x,y,c*.78,0,TAU);g.stroke();g.strokeStyle=pow<2?'#ffffff':'#ffb31e';g.lineWidth=c*.1;g.beginPath();g.arc(x,y,c*.78,-Math.PI/2,-Math.PI/2+TAU*pow/7);g.stroke()}
 // kask feneri: derine indikçe karanlık artar, ışık köstebeği izler
  const m=mix(pt(mole)),mx=(m[0]+.5)*c,my=(m[1]+.5)*c,k=.2+.3*m[1]/H,L=g.createRadialGradient(mx,my,c*1.6,mx,my,c*8);L.addColorStop(0,'#12060c00');L.addColorStop(1,`rgba(18,6,14,${k})`);g.fillStyle=L;g.fillRect(-c,c*1.02,S+2*c,H*c);
- if(h<.5&&state!=='hurt'&&dir){const a=dir&&dir[1]?dir[1]*Math.PI/2:mole.face>0?0:Math.PI,B=g.createRadialGradient(mx,my,c*.2,mx,my,c*3.4);B.addColorStop(0,'#ffe79a66');B.addColorStop(1,'#ffe79a00');g.fillStyle=B;g.beginPath();g.moveTo(mx,my-c*.15);g.arc(mx,my-c*.15,c*3.4,a-.42,a+.42);g.fill()}
+ if(h<.5&&state!=='hurt'&&state!=='wait'){const a=headingAngle(),B=g.createRadialGradient(mx,my,c*.2,mx,my,c*3.4);B.addColorStop(0,'#ffe79a66');B.addColorStop(1,'#ffe79a00');g.fillStyle=B;g.beginPath();g.moveTo(mx,my-c*.15);g.arc(mx,my-c*.15,c*3.4,a-.42,a+.42);g.fill()}
  parts.forEach(p=>{g.globalAlpha=Math.min(1,p.l*3);if(p.sq){g.fillStyle=p.c;g.fillRect(p.x*c,p.y*c,c*.17,c*.1+Math.sin(time*12+p.vx)*c*.05)}else oval(p.x*c,p.y*c,c*.07,c*.07,p.c)});
  g.textAlign='center';g.font=`800 ${c*.62}px "Baloo 2",sans-serif`;g.lineJoin='round';pops.forEach(p=>{g.globalAlpha=Math.min(1,p.l*2);g.strokeStyle='#4a1f10';g.lineWidth=c*.13;g.strokeText(p.t,p.x*c,p.y*c);g.fillStyle='#ffe066';g.fillText(p.t,p.x*c,p.y*c)});g.globalAlpha=1}
 let paintDirty=true,lastPaint=0;
