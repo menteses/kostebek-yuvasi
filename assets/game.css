@@ -1,0 +1,37 @@
+:root{color-scheme:light;--cream:#f8ebd5;--earth:#37291f;--gold:#e8b554;--ink:#382a1e}
+body{background:#211a16;color:var(--cream);font-family:"Baloo 2","Trebuchet MS",sans-serif}
+button{border-radius:12px;box-shadow:0 3px 0 #a6753f33;background:#f8ebd5;color:var(--ink);min-height:46px;transition:transform .12s,background .12s}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid #f1c56f;outline-offset:3px}
+#home{isolation:isolate;background:#24271e;min-height:100svh;overflow:auto}
+#home::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#1e24212b 0%,transparent 37%,transparent 58%,#171e19d9 100%),url("mole-cover.webp?v=1") center 43%/cover no-repeat;max-width:660px;width:100%;margin:auto}
+#home>svg{display:none}
+#home h2{font-size:clamp(48px,13vw,76px);line-height:.96;letter-spacing:-.045em;margin:clamp(32px,7svh,80px) 12px 0;color:#fff5dd;-webkit-text-stroke:0;filter:none;text-shadow:0 3px 10px #1b2421a0}
+#home nav{gap:10px;padding-bottom:max(26px,env(safe-area-inset-bottom));width:min(100%,390px)}
+#home .big{background:#e7b75e;color:#352413;box-shadow:0 4px 0 #9e6d30;min-height:62px;font-size:25px;border-radius:15px}
+#home nav button:not(.big){background:#f7e9d1;color:#39291d;box-shadow:0 3px 0 #8b6b4455;font-size:17px}
+#app{min-height:100svh}
+header>div,#hud>div{max-width:600px}
+#app header{padding:12px 14px 8px}
+#app header h1{font-size:clamp(18px,5vw,28px);letter-spacing:-.025em;white-space:normal}
+#app .ic{width:42px;height:42px;border-radius:12px}
+#hud>div{padding:0 14px 25px;gap:8px}
+#hud span{background:#fff4d9cf;padding:5px 8px;border-radius:10px;box-shadow:0 1px 2px #4636281c;color:#3b2c20;font-size:15px}
+#h3{flex-shrink:0}#h3 svg{width:clamp(21px,5.5vw,27px);height:auto}
+#box{width:min(calc(100% - 20px),calc((100dvh - 200px)*11/13),580px);min-width:min(calc(100% - 20px),280px);border-radius:13px;box-shadow:0 3px 14px #170d0966;isolation:isolate}
+#c{border-radius:13px;touch-action:none}
+#msg{margin:12px 12px 18px;background:#f1dfc1;color:#42301e;border:1px solid #e4cda9;box-shadow:0 3px 0 #37221538;border-radius:12px;font-size:15px;min-height:48px;padding:9px 14px;width:min(calc(100% - 28px),460px)}
+#msg::before,#msg::after{display:none}
+#joy{border:2px solid #f8eddb99;background:#2b1c1540;box-shadow:0 2px 8px #2b1c1522}
+#joy i{background:#efc36e}
+#card,#dlg>div{background:#f9ecd6;color:#3e2b1e;border-radius:20px;box-shadow:0 10px 30px #21150c50}
+#card h2,#dlg h2{letter-spacing:-.03em}
+#go,#dlg .big{background:#e5b462;color:#392719;box-shadow:0 3px 0 #ba8537}
+#map{background:linear-gradient(#69513b,#47352a 40%,#292421)}
+#map>header{background:#382c23;color:#fff3dc;box-shadow:0 2px 5px #160f0a44}
+.nd{background:#e8bc68;box-shadow:0 4px 0 #986d33}
+.nd.cur{background:#f2d08b;color:#432d19;box-shadow:0 4px 0 #a77a3c,0 0 0 5px #e6bc6b55}
+.nd:disabled{background:#584b41;color:#b2a192;box-shadow:0 3px 0 #342820}
+.nd>img{position:absolute;left:5px;top:-49px;width:64px;height:64px;object-fit:contain;animation:bob 1.8s ease-in-out infinite;pointer-events:none}
+@media(max-width:360px){#hud span{padding:4px 5px;font-size:14px}#hud svg{width:18px;height:18px}#h3{gap:1px}}
+@media(min-width:700px){#app header,#hud{padding-inline:0}#app header>div,#hud>div{padding-inline:12px}}
