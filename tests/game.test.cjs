@@ -38,9 +38,9 @@ test('keyboard, digging, worm collection, baby rescue and first-level completion
  go(7,3);go(7,8);go(3,8);go(3,5);go(4,5);go(4,1);go(5,1);g.key('keydown','ArrowUp');g.api.moveMole(1);g.key('keyup','ArrowUp');assert.equal(g.state().state,'home');g.api.update(2);assert.equal(g.state().state,'done');assert(g.state().stars[0]&1)
 });
 test('water remains conserved on all boards',()=>{const g=game();for(let i=0;i<12;i++){g.api.show('play',i);const count=()=>Object.values(g.state().wet).reduce((a,b)=>a+b,0);const n=count();for(let j=0;j<12;j++)g.api.flow();assert.equal(count(),n)}});
-test('front pose is only used before starting; horizontal direction survives a stop',()=>{
- const g=game();g.api.show('play',0);assert.equal(g.api.molePose(null,false,false),0);assert.equal(g.api.molePose('baby',false,false),3);
- g.perf.sprites.length=0;g.api.draw();assert(g.perf.sprites.some(([src,x])=>src.includes('mole-sprites')&&x===0));
+test('gameplay begins facing down, never shows a front-facing pose, and preserves heading after stop',()=>{
+ const g=game();g.api.show('play',0);assert.equal(g.state().mole.heading,2);assert.equal(g.api.molePose(null,false,false),8);assert.equal(g.api.molePose('baby',false,false),3);
+ g.perf.sprites.length=0;g.api.draw();assert(g.perf.sprites.some(([src,x])=>src.includes('mole-vertical')&&x===0));assert(!g.perf.sprites.some(([src,x])=>src.includes('mole-sprites')&&x===0));
  g.key('keydown','ArrowRight');assert.equal(g.api.molePose(null,false,false),1);g.api.moveMole(1);assert.equal(g.api.molePose(null,true,false),2);g.key('keyup','ArrowRight');g.api.moveMole(1);assert.equal(g.api.molePose(null,false,false),1);
  g.perf.sprites.length=0;g.api.draw();assert(!g.perf.sprites.some(([src,x])=>src.includes('mole-sprites')&&x===0));
  const b=fs.readFileSync(path.join(__dirname,'../assets/mole-sprites.webp'));assert.equal(b.toString('ascii',8,16),'WEBPVP8X');assert(b[20]&0x10);assert.equal(b.readUIntLE(24,3)+1,2048);assert.equal(b.readUIntLE(27,3)+1,256)

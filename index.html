@@ -319,7 +319,7 @@ function theme(){const t=TH[tn];for(const k of['a','b','gr','s1','s2','s3','ik']
  $('sky').innerHTML=(tn===2?Array.from({length:22},(_,i)=>`<circle cx="${i*67%400}" cy="${i*29%60}" r="${.8+i%3*.4}" fill="#fff"/>`).join(''):`<g fill="#fff" opacity=".55"><ellipse cx="70" cy="28" rx="30" ry="8"/><ellipse cx="86" cy="22" rx="16" ry="9"/><ellipse cx="250" cy="16" rx="26" ry="7"/></g>`)+`<circle cx="318" cy="44" r="21" fill="${t.sun}"/>`+(tn===2?`<circle cx="326" cy="39" r="17" fill="#4a4189"/>`:'')+`<path d="M0 74Q60 34 130 68T270 60T400 66V100H0Z" fill="${t.h1}"/><path d="M0 92Q90 58 180 86T400 80V100H0Z" fill="${t.h2}"/>`+tree(38,92,.9)+tree(372,92,1)+tree(112,94,.6)+`<path d="M250 96v-15M268 96v-15M286 96v-15M304 96v-15M244 86h66M244 92h66" stroke="#f4dcb0" stroke-width="3" stroke-linecap="round"/>`}
 function load(i){resetInput();lv=i;tn=LV[i].th;lives=3;digs=worms=pow=pick=0;paused=false;const rows=LV[i].m.split('\n');wormN=rows.join('').split('c').length-1;G=[];wet=new Uint8Array(W*H);foes=[];rocks=[];kids=[];parts=[];pops=[];shake=0;home=0;
  rows.forEach((r,y)=>[...r].forEach((c,x)=>{let t=c;if('MESw'.includes(c))t=' ';if(c==='O'){t='o';rocks.push({x,y,t:0,fall:false,f:0,s:0,dug:false})}if(c==='w')wet[y*W+x]=1;if(c==='b')kids.push({x,y,got:false});
- if(c==='M')mole={x,y,fx:x,fy:y,t:1,sx:x,sy:y,face:1,heading:0,dig:0};if(c==='E'||c==='S')foes.push({k:c,x,y,fx:x,fy:y,t:1,sx:x,sy:y,dead:0,face:1,px:-1,py:-1});G.push(t)}));
+ if(c==='M')mole={x,y,fx:x,fy:y,t:1,sx:x,sy:y,face:1,heading:2,dig:0};if(c==='E'||c==='S')foes.push({k:c,x,y,fx:x,fy:y,t:1,sx:x,sy:y,dead:0,face:1,px:-1,py:-1});G.push(t)}));
  trail=[{x:mole.x,y:mole.y}];state='wait';dir=null;paintDirty=true;$('card').hidden=true;say(LV[i].tip);hud();theme();if(S)ground()}
 function card(t,p,b,f,got){const L=LV[lv];$('stars').innerHTML=got?icons(STAR,[1,2,4].filter(v=>got&v).length,3):'';
  $('why').innerHTML=got?[[1,'Bölümü bitirdin'],[2,`Bütün solucanlar: ${worms}/${wormN}`],[4,`Hepsi en fazla ${L.par} kazıyla: ${digs}`]].map(([v,x])=>`<li>${STAR.replace('CL',got&v?'':'no')}<span>${x}</span></li>`).join(''):'';$('why').hidden=!got;
@@ -500,7 +500,6 @@ function picture(i,x,y,face=1,scale=1,rot=0){
 }
 function molePose(kid,mv,hw){
  if(kid)return 3;
- if(state==='wait')return 0;
  if(mole.heading===2)return 8;
  if(mole.heading===3)return 9;
  return (mv&&mole.dig)||hw?2:1
@@ -508,7 +507,7 @@ function molePose(kid,mv,hw){
 const headingAngle=()=>[0,Math.PI,Math.PI/2,-Math.PI/2][mole.heading]??0;
 
 function drawMole(p,s,face,kid,mv){const hw=!kid&&!!dir&&mole.hew>0,f=mv||hw?fr(4,hw?16:11,kid?s*3:0):0,d=(mv||hw)&&!kid&&mole.dig?1:0,h=!kid&&pow>0&&(pow>2||fr(2,8))?1:0,pk=!kid&&pick>0?1:0,sh=(time+(kid?KC.indexOf(kid)*.7:0))%3.1<.12?1:0;const y=p[1]-(mv&&!calm?Math.abs(Math.sin(time*17+(kid?1.5:0)))*.045:Math.sin(time*2.4)*.008);oval((p[0]+.5)*cell,(p[1]+.5+.42*s)*cell,cell*.36*s,cell*.06*s,'#0006');const pose=molePose(kid,mv,hw),vertical=pose>=8,rot=vertical?headingAngle():0;
- let drawn=picture(pose,p[0],y,pose===0||vertical?1:face,s*1.19);
+ let drawn=picture(pose,p[0],y,vertical?1:face,s*1.19);
  if(!drawn&&vertical)drawn=picture(d?2:1,p[0],y,1,s*1.19,rot);
  if(drawn){
  if(pk)stamp('held-pick',pickShape,p[0]-face*.26,y+.01,face,.48,-face*.5);
